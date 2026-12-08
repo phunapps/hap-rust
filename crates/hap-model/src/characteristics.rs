@@ -140,12 +140,13 @@ pub fn build_write_request(writes: &[((u64, u64), CharValue)]) -> Vec<u8> {
 /// Build the JSON body for `PUT /characteristics` subscribing (`enable=true`)
 /// or unsubscribing (`enable=false`) to events for each `(aid,iid)`.
 pub fn build_subscribe_request(ids: &[(u64, u64)], enable: bool) -> Vec<u8> {
-    let entries: Vec<serde_json::Value> = ids
+    // Written by hand, keys in the order `aid`, `iid`, `ev`: `serde_json::json!` sorts
+    // them (`aid`, `ev`, `iid`), which at least one bridge reads as a write.
+    let entries: Vec<String> = ids
         .iter()
-        .map(|(aid, iid)| serde_json::json!({ "aid": aid, "iid": iid, "ev": enable }))
+        .map(|(aid, iid)| format!("{{\"aid\":{aid},\"iid\":{iid},\"ev\":{enable}}}"))
         .collect();
-    let body = serde_json::json!({ "characteristics": entries });
-    serde_json::to_vec(&body).unwrap_or_default()
+    format!("{{\"characteristics\":[{}]}}", entries.join(",")).into_bytes()
 }
 
 /// Build the JSON body for `PUT /prepare`: a timed-write reservation.
