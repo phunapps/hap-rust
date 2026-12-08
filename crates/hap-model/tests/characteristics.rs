@@ -97,6 +97,16 @@ fn unsubscribe_body_sets_ev_false() {
 }
 
 #[test]
+fn subscribe_body_keeps_aid_iid_ev_order() {
+    // Byte-exact: some bridges read an entry as a write unless `ev` comes after `iid`.
+    let body = build_subscribe_request(&[(2, 14), (3, 15)], true);
+    assert_eq!(
+        body,
+        br#"{"characteristics":[{"aid":2,"iid":14,"ev":true},{"aid":3,"iid":15,"ev":true}]}"#
+    );
+}
+
+#[test]
 fn prepare_request_carries_ttl_and_pid() {
     let body = hap_model::build_prepare_request(2500, 7);
     let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
